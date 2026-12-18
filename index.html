@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f2f8">
+  <title>棱镜 MBTI · 四维人格测试</title>
+  <meta name="description" id="metaDescription" content="日常情境二选一，了解你的 MBTI 四字母人格类型。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f2f8'/%3E%3Crect x='4' y='4' width='24' height='24' rx='7' fill='none' stroke='%231a1729' stroke-width='2'/%3E%3Cpath d='M16 4v24M4 16h24' stroke='%231a1729' stroke-opacity='.3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23dff25c' stroke='%231a1729' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" type="button" id="brandBtn" aria-label="返回首页">
+        <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="22" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+          <path d="M13 2v22M2 13h22" stroke="currentColor" stroke-width="1.1" opacity=".3"></path>
+          <circle cx="13" cy="13" r="3.4" fill="#dff25c" stroke="currentColor" stroke-width="1.2"></circle>
+        </svg>
+        <span class="brand-name">棱镜<span class="brand-sub">MBTI</span></span>
+      </button>
+      <div class="topbar-tools">
+        <button class="text-btn" id="clearProgressBtn" type="button" hidden>清除进度</button>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <!-- 首页 -->
+      <section class="view view-home" id="viewHome" aria-labelledby="homeTitle">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="intro-line">MBTI 四维人格测试</p>
+            <h1 id="homeTitle">认识你的<br><span class="mark">四个字母</span></h1>
+            <p class="lede"><span data-question-count></span> 道日常情境，二选一。没有标准答案，选更像你的那一个，就能看见自己的偏好坐标。</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" id="startBtn" type="button">开始测试</button>
+              <button class="btn btn-quiet" id="resumeBtn" type="button" hidden></button>
+            </div>
+            <p class="meta-line">大约需要 5 分钟，答案只保存在这台设备上。</p>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <svg class="compass" viewBox="0 0 400 400" focusable="false">
+              <circle class="compass-ring" cx="200" cy="200" r="170"></circle>
+              <circle class="compass-ring-inner" cx="200" cy="200" r="118"></circle>
+              <g class="compass-axes">
+                <line x1="52" y1="200" x2="348" y2="200"></line>
+                <line x1="200" y1="52" x2="200" y2="348"></line>
+                <line class="is-dashed" x1="95" y1="95" x2="305" y2="305"></line>
+                <line class="is-dashed" x1="305" y1="95" x2="95" y2="305"></line>
+              </g>
+              <circle class="compass-center-ring" cx="200" cy="200" r="26"></circle>
+              <circle class="compass-core" cx="200" cy="200" r="8"></circle>
+              <g class="compass-labels">
+                <text x="382" y="209" text-anchor="middle">E</text>
+                <text x="18" y="209" text-anchor="middle">I</text>
+                <text x="200" y="34" text-anchor="middle">S</text>
+                <text x="200" y="389" text-anchor="middle">N</text>
+                <text class="is-small" x="329" y="76" text-anchor="middle">T</text>
+                <text class="is-small" x="71" y="341" text-anchor="middle">F</text>
+                <text class="is-small" x="71" y="76" text-anchor="middle">J</text>
+                <text class="is-small" x="329" y="341" text-anchor="middle">P</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <section class="dimensions" aria-labelledby="dimTitle">
+          <h2 id="dimTitle">测试在看什么</h2>
+          <p class="section-lede">四个维度，没有好坏，只有你更习惯的那一侧。</p>
+          <div class="dim-list" id="dimList"></div>
+        </section>
+
+        <footer class="home-foot">
+          <p>MBTI 是一种自我了解的框架，不是科学诊断。四个字母只是此刻的坐标，你会随着经历改变。</p>
+        </footer>
+      </section>
+
+      <!-- 答题页 -->
+      <section class="view view-quiz" id="viewQuiz" aria-labelledby="questionText" hidden>
+        <div class="quiz-top">
+          <div class="progress-meta">
+            <span>选更像你的那一个</span>
+            <span class="progress-fraction" id="progressFraction"></span>
+          </div>
+          <div class="progress-track" id="progressTrack" role="progressbar" aria-label="测试进度" aria-valuemin="1" aria-valuenow="1">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div class="question-panel" id="questionPanel">
+          <h2 class="question-text" id="questionText" tabindex="-1"></h2>
+          <div class="options" id="options" role="group" aria-labelledby="questionText"></div>
+
+          <div class="quiz-nav">
+            <button class="btn btn-quiet" id="prevBtn" type="button">上一题</button>
+            <button class="btn btn-primary" id="nextBtn" type="button">下一题</button>
+          </div>
+          <p class="key-hint">也可以用键盘：A / B 或 1 / 2 选择，再用 ← / → 翻题。</p>
+        </div>
+      </section>
+
+      <!-- 结果页 -->
+      <section class="view view-result" id="viewResult" aria-labelledby="resultCode" hidden>
+        <div class="result-hero">
+          <p class="result-label">你的人格类型</p>
+          <h1 class="type-code" id="resultCode" tabindex="-1"></h1>
+          <div class="type-name-row">
+            <span class="type-name" id="resultName"></span>
+            <span class="type-nickname" id="resultNickname"></span>
+          </div>
+          <p class="type-desc" id="resultDesc"></p>
+        </div>
+
+        <section class="spectrums" aria-labelledby="spectrumTitle">
+          <h2 id="spectrumTitle">你的偏好坐标</h2>
+          <div id="spectrumList"></div>
+        </section>
+
+        <div class="result-actions">
+          <button class="btn btn-primary" id="copyBtn" type="button">复制分享文案</button>
+          <button class="btn btn-quiet" id="retakeBtn" type="button">重新测试</button>
+        </div>
+
+        <details class="all-types" id="allTypes">
+          <summary>全部 16 种类型</summary>
+          <ul class="type-list" id="typeList"></ul>
+        </details>
+
+        <p class="result-foot">MBTI 是一种自我了解的框架，不是科学诊断。你会随着经历改变，四个字母只是此刻的坐标。</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="copy-dialog" id="copyFallback" aria-labelledby="copyFallbackTitle">
+    <h2 id="copyFallbackTitle">复制失败，请手动复制</h2>
+    <p>分享文案已选中。按 Ctrl+C（Mac 上按 Command+C）复制，或点「全选文案」后手动复制。</p>
+    <textarea class="copy-textarea" id="fallbackText" readonly rows="7" aria-label="分享文案" spellcheck="false"></textarea>
+    <div class="copy-dialog-actions">
+      <button class="btn btn-quiet" id="selectFallbackBtn" type="button">全选文案</button>
+      <button class="btn btn-primary" id="closeFallbackBtn" type="button">关闭</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">这个测试需要开启 JavaScript 才能使用。</p>
+  </noscript>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
