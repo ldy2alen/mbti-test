@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f2f8">
+  <title>量表设计与计分方法（v2）· 棱镜 MBTI Pro</title>
+  <meta name="description" content="棱镜 MBTI Pro（v2）的量表设计、计分规则、边界与一致性规则，以及非官方 / 非诊断声明。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f2f8'/%3E%3Crect x='4' y='4' width='24' height='24' rx='7' fill='none' stroke='%231a1729' stroke-width='2'/%3E%3Cpath d='M16 4v24M4 16h24' stroke='%231a1729' stroke-opacity='.3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23dff25c' stroke='%231a1729' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="doc-body" data-view="doc">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="返回测试首页">
+        <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="22" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+          <path d="M13 2v22M2 13h22" stroke="currentColor" stroke-width="1.1" opacity=".3"></path>
+          <circle cx="13" cy="13" r="3.4" fill="#dff25c" stroke="currentColor" stroke-width="1.2"></circle>
+        </svg>
+        <span class="brand-name">棱镜<span class="brand-sub">MBTI PRO</span></span>
+      </a>
+      <div class="topbar-tools">
+        <a class="text-btn doc-back-link" href="../index.html">返回测试</a>
+      </div>
+    </header>
+
+    <main id="main" class="doc-page">
+      <p class="intro-line">方法说明</p>
+      <h1 class="doc-title">量表设计与计分方法（v2）</h1>
+      <p class="doc-meta">版本：v2 · 2026-12-19 · 对应站点：棱镜 MBTI Pro（<code>index.html</code> + <code>app.js</code> + <code>data.js</code> + <code>data-deep.js</code>）· 源文档：<a href="methodology.md">methodology.md</a></p>
+
+      <div class="doc-notice">
+        <strong>重要声明</strong>：本量表是<strong>基于 MBTI 理论的自我探索工具</strong>，是非官方测试，与 MBTI 官方机构无关，也不构成心理诊断、医疗建议或任何形式的人才测评结论。它没有经过常模标准化，当前不提供信度、效度或人群常模数值（常模与信度建设路线见 <a href="psychometrics.md">docs/psychometrics.md</a>，当前状态如实为“建设中”）。结果只描述你此刻的作答偏好，会随情境、状态与经历变化。
+      </div>
+
+      <nav class="doc-toc" aria-label="目录">
+        <p>目录</p>
+        <ol>
+          <li><a href="#design">量表设计</a></li>
+          <li><a href="#scoring">计分规则</a></li>
+          <li><a href="#boundary">边界与双倾向规则</a></li>
+          <li><a href="#consistency">一致性指数规则</a></li>
+          <li><a href="#privacy">数据与隐私</a></li>
+          <li><a href="#limits">局限性与非官方 / 非诊断声明</a></li>
+          <li><a href="#verify">可复现校验</a></li>
+        </ol>
+      </nav>
+
+      <div class="doc-content">
+        <h2 id="design">1. 量表设计</h2>
+
+        <h3>1.1 作答方式</h3>
+        <ul>
+          <li>采用 <strong>5 级 Likert 量表</strong>：<code>1 非常不同意 / 2 不同意 / 3 不确定 / 4 同意 / 5 非常同意</code>。</li>
+          <li>每题作答值 <code>value ∈ {1,2,3,4,5}</code>，计分时转换为相对中性的分数：
+            <pre><code>a = value - 3   ∈ [-2, 2]</code></pre>
+            <code>a &gt; 0</code> 表示同意题干表述，<code>a &lt; 0</code> 表示不同意，<code>a = 0</code> 为不确定。</li>
+          <li>题目全部原创，按 5 个维度、22 个子维度（facet）设计，共 <strong>70 题</strong>：
+            <ul>
+              <li><strong>66 道计分题</strong>：每个 facet 3 题；</li>
+              <li><strong>4 道一致性配对题</strong>（2 对）：不参与任何维度或 facet 计分。</li>
+            </ul>
+          </li>
+          <li>每页 5 题，共 14 页；同一 facet 的 3 道题分散在不同页，避免连续同质作答；2 对一致性题放在相距较远、不相邻的位置与不同页。</li>
+        </ul>
+
+        <h3>1.2 五个维度</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>维度 key</th><th>名称</th><th>左极</th><th>右极</th><th>含义</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>EI</code></td><td>能量方向</td><td>E 外向</td><td>I 内向</td><td>在人群与交流里充电，还是在独处与沉淀里充电</td></tr>
+              <tr><td><code>SN</code></td><td>信息获取</td><td>S 实感</td><td>N 直觉</td><td>相信具体事实与经验，还是留意可能性与言外之意</td></tr>
+              <tr><td><code>TF</code></td><td>决策方式</td><td>T 思考</td><td>F 情感</td><td>先看逻辑与结果，还是先看人的感受与关系</td></tr>
+              <tr><td><code>JP</code></td><td>生活方式</td><td>J 判断</td><td>P 感知</td><td>喜欢清楚的结构与收尾，还是开放的空间与弹性</td></tr>
+              <tr><td><code>AT</code></td><td>心态韧性（Identity）</td><td>A 坚定</td><td>T 敏感</td><td>面对压力更稳、相信自己的判断，还是对情绪与评价更敏锐</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>前四个经典维度拼成 4 字母基础类型（<code>baseCode</code>）；第五维 <code>AT</code> 以 <code>-A</code> / <code>-T</code> 后缀追加，共 <strong>16 × 2 = 32 种类型码</strong>，例如 <code>ENTJ-A</code>、<code>ENTJ-T</code>。</p>
+
+        <h3>1.3 二十二个子维度（facet）</h3>
+        <p>每个 facet 有明确的归属维度与偏向字母（<code>pole</code>）。3 道题中<strong>至少 1 道为反向表述</strong>（<code>reversed: true</code>，语义与 <code>pole</code> 相反，计分时取反），整套题库恰好每个 facet 1 道反向题，共 22/66 ≈ 1/3。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>维度</th><th>facet id</th><th>中文名</th><th>偏向字母</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>EI</td><td><code>social_initiative</code></td><td>社交主动</td><td>E</td></tr>
+              <tr><td>EI</td><td><code>expressiveness</code></td><td>表达互动</td><td>E</td></tr>
+              <tr><td>EI</td><td><code>solitude_need</code></td><td>独处充电</td><td>I</td></tr>
+              <tr><td>EI</td><td><code>stimulation_seek</code></td><td>新鲜刺激</td><td>E</td></tr>
+              <tr><td>EI</td><td><code>social_battery</code></td><td>人群续航</td><td>E</td></tr>
+              <tr><td>SN</td><td><code>concrete_practical</code></td><td>具体务实</td><td>S</td></tr>
+              <tr><td>SN</td><td><code>imagination</code></td><td>想象联想</td><td>N</td></tr>
+              <tr><td>SN</td><td><code>abstract_thinking</code></td><td>抽象思考</td><td>N</td></tr>
+              <tr><td>SN</td><td><code>experience_reliance</code></td><td>经验依赖</td><td>S</td></tr>
+              <tr><td>SN</td><td><code>possibility_focus</code></td><td>可能性关注</td><td>N</td></tr>
+              <tr><td>TF</td><td><code>logic_analysis</code></td><td>逻辑分析</td><td>T</td></tr>
+              <tr><td>TF</td><td><code>fairness_principles</code></td><td>原则公正</td><td>T</td></tr>
+              <tr><td>TF</td><td><code>empathy_care</code></td><td>共情关怀</td><td>F</td></tr>
+              <tr><td>TF</td><td><code>values_alignment</code></td><td>价值取向</td><td>F</td></tr>
+              <tr><td>TF</td><td><code>conflict_directness</code></td><td>直接坦率</td><td>T</td></tr>
+              <tr><td>JP</td><td><code>planning</code></td><td>计划性</td><td>J</td></tr>
+              <tr><td>JP</td><td><code>orderliness</code></td><td>条理性</td><td>J</td></tr>
+              <tr><td>JP</td><td><code>closure_need</code></td><td>确定需求</td><td>J</td></tr>
+              <tr><td>JP</td><td><code>flexibility</code></td><td>灵活性</td><td>P</td></tr>
+              <tr><td>JP</td><td><code>spontaneity</code></td><td>临场应变</td><td>P</td></tr>
+              <tr><td>AT</td><td><code>confidence_resilience</code></td><td>自信抗压</td><td>A</td></tr>
+              <tr><td>AT</td><td><code>emotional_sensitivity</code></td><td>情绪敏感</td><td>T</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>维度计分题数：<code>EI / SN / TF / JP</code> 各 15 题（5 个 facet × 3），<code>AT</code> 为 6 题（2 个 facet × 3）。</p>
+
+        <h3>1.4 一致性配对题</h3>
+        <ul>
+          <li>2 对、共 4 题，标记 <code>consistencyPair: 1 | 2</code>，<strong>不设 facet</strong>，不参与任何维度/facet 计分。</li>
+          <li>每对用一正一反（或等价改述）两种措辞询问同一命题，放在不相邻、不同页的位置：
+            <ul>
+              <li>第 1 对：<code>q4</code>（正向，<code>reversed: false</code>）与 <code>q46</code>（反向，<code>reversed: true</code>）；</li>
+              <li>第 2 对：<code>q18</code>（正向）与 <code>q68</code>（反向）。</li>
+            </ul>
+          </li>
+          <li>它们只用于计算一致性指数，用来提示作答是否前后一致，不影响类型码与各维度百分比。</li>
+        </ul>
+
+        <h2 id="scoring">2. 计分规则</h2>
+        <p>计分引擎实现于 <code>app.js</code> 的 <code>PrismScoring</code>（纯函数，无 DOM 依赖），<code>tools/check-data.js</code> 直接加载同一份引擎做公式与场景校验。</p>
+
+        <h3>2.1 单题与 facet</h3>
+        <p>对每道计分题：</p>
+        <pre><code>a      = value - 3                          // -2 .. 2
+signed = reversed ? -a : a                  // 正 = 偏向 facet.pole</code></pre>
+        <p>对每个 facet（<code>n = 3</code>）：</p>
+        <pre><code>S_f      = Σ signed                         // 范围 [-6, 6]
+facetPct = round((S_f + 2n) / (4n) × 100)   // 0 .. 100</code></pre>
+        <ul>
+          <li><code>facetPct = 50</code> 为中性；<code>&gt; 50</code> 偏向 <code>facet.pole</code>，<code>&lt; 50</code> 偏向对侧。</li>
+          <li><code>|facetPct - 50| ≤ 5</code> 显示为“均衡”。</li>
+        </ul>
+
+        <h3>2.2 维度</h3>
+        <p>对维度内每道计分题，按 facet 的 <code>pole</code> 相对维度左极取方向：</p>
+        <pre><code>dir   = (facet.pole === dim.left) ? +1 : -1
+axis  = signed × dir                        // 正 = 偏向维度左极
+S_d   = Σ axis
+N_d   = 该维度计分题数（EI/SN/TF/JP = 15，AT = 6）
+leftPct  = round((S_d + 2·N_d) / (4·N_d) × 100)   // 0 .. 100
+rightPct = 100 - leftPct</code></pre>
+
+        <h3>2.3 类型字母与类型码</h3>
+        <ul>
+          <li>每个维度：<code>leftPct &gt;= 50</code> 取左极字母，否则取右极（<code>leftPct = 50</code> 时确定性取左极，避免随机）。</li>
+          <li>四个经典维度按 <code>EI → SN → TF → JP</code> 拼接为 <code>baseCode</code>（4 字母）。</li>
+          <li><code>AT</code> 维：<code>leftPct &gt;= 50</code> 取 <code>A</code>，否则取 <code>T</code>，作为后缀：<code>code = baseCode + '-' + identity</code>，如 <code>ENTJ-A</code>。</li>
+          <li>全部 32 种组合（16 基础 × A/T）均可达，由 <code>tools/check-data.js</code> 用真实答题向量逐一验证。</li>
+        </ul>
+
+        <h3>2.4 强度分档</h3>
+        <p>按 <code>|leftPct - 50|</code> 划分：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th><code>|leftPct - 50|</code></th><th>分档</th></tr></thead>
+            <tbody>
+              <tr><td>≤ 5</td><td>双倾向</td></tr>
+              <tr><td>6 – 15</td><td>轻微</td></tr>
+              <tr><td>16 – 30</td><td>中等</td></tr>
+              <tr><td>&gt; 30</td><td>明显</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>分档只描述本次作答中两侧差距的大小，不代表能力高低，也不是临床意义的分界。</p>
+
+        <h3>2.5 结果对象</h3>
+        <p><code>PrismScoring.computeResult(answers)</code> 返回的结果对象至少包含：</p>
+        <pre><code>{
+  code, baseCode, identity,
+  dims: [{ key, title, left, right, leftName, rightName,
+           leftPct, rightPct, letter, band, bandKey, blend, blendNote }],
+  facets: [{ id, name, dim, pole, pct, band, leanPole }],
+  consistency: { score, max, level, low, pairs },
+  info: { name, nickname, desc }
+}</code></pre>
+        <p>其中 <code>band</code> 为中文分档名（双倾向 / 轻微 / 中等 / 明显），<code>blend</code> 为布尔值，<code>blendNote</code> 为双倾向标注文本。</p>
+
+        <h2 id="boundary">3. 边界与双倾向规则</h2>
+        <ul>
+          <li>当某维度为“双倾向”（<code>|leftPct - 50| ≤ 5</code>）时：
+            <ul>
+              <li><strong>不隐藏百分比</strong>，仍照常展示两侧百分比与强度分档；</li>
+              <li>结果页标注固定格式：<code>双倾向：略偏 X，可归为 X 型</code>，其中 <code>X</code> 是按 <code>leftPct &gt;= 50</code> 规则取到的字母；</li>
+              <li>高级报告中的“双倾向解读”会说明两侧偏好接近、可能随情境切换，并提示不必把自己固定在一边。</li>
+            </ul>
+          </li>
+          <li>50% 时按“左极优先”的确定性规则归为左极，保证同一份答案每次得到同一结果，同时在页面上明确标注为双倾向，避免把边界结果误读为明确偏好。</li>
+          <li>百分比使用四舍五入（<code>Math.round</code>），因此相邻答案可能得到相同百分比；这是量表粒度的自然结果。</li>
+          <li>边界结果常见于真实作答，不应被当作“测不准”或“有缺陷”；它只是提示该维度两侧差距较小。</li>
+        </ul>
+
+        <h2 id="consistency">4. 一致性指数规则</h2>
+        <p>配对题不参与任何维度或 facet 计分，仅计算一致性指数：</p>
+        <ul>
+          <li>对第 <code>i</code> 对配对题，取两题作答转换值 <code>a1, a2</code>：
+            <ul>
+              <li><strong>一正一反措辞</strong>（两题 <code>reversed</code> 极性不同）：<code>d = |a1 + a2|</code>（一致作答时一正一负相抵为 0）；</li>
+              <li><strong>同向措辞</strong>（两题 <code>reversed</code> 极性相同）：<code>d = |a1 - a2|</code>（一致作答时两者相近，差值为 0）。</li>
+            </ul>
+          </li>
+          <li>每对 <code>d ∈ [0, 4]</code>；两对之和为一致性指数 <code>D = d1 + d2 ∈ [0, 8]</code>。</li>
+          <li>等级划分：</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th><code>D</code></th><th>等级</th><th>结果页提示</th></tr></thead>
+            <tbody>
+              <tr><td>0 – 1</td><td>高</td><td>前后作答一致，结果较稳定</td></tr>
+              <tr><td>2 – 3</td><td>中</td><td>前后作答基本一致，个别配对题略有出入</td></tr>
+              <tr><td>≥ 4</td><td>低</td><td><strong>作答一致性偏低，结果可能有波动，建议重测。</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>一致性偏低时<strong>不阻断出结果</strong>，也不修改类型码或百分比；仅在结果页给出提示，建议在状态平稳时重测。</li>
+          <li>一致性指数是作答质量的粗略提示，不是信度/效度指标，也不能用于判断作答是否“真实”。</li>
+        </ul>
+
+        <h2 id="privacy">5. 数据与隐私</h2>
+        <ul>
+          <li>纯静态站点，答案、进度、演示解锁状态仅保存在当前浏览器的 <code>localStorage</code>，不上传任何服务器。</li>
+          <li>本地存储 key：
+            <ul>
+              <li><code>prism-mbti-state-v2</code>：答案数组、当前页、是否已完成；</li>
+              <li><code>prism-mbti-quizzing-v2</code>：当前标签页是否处于答题流程（<code>sessionStorage</code>）；</li>
+              <li><code>prism-mbti-unlock-v2</code>：演示解锁状态（仅本地）。</li>
+            </ul>
+          </li>
+          <li>不迁移 v1 的旧数据。<code>file://</code> 与 <code>http://</code> 属于不同来源，进度互不相通。</li>
+          <li>演示解锁只做本地状态记录，不产生真实扣费；将来接入真实支付时替换 <code>UnlockService.requestUnlock / unlock</code> 的内部实现即可。清除进度 / 重新测试均保留演示解锁状态（购买语义，不重置）。</li>
+        </ul>
+
+        <h2 id="limits">6. 局限性与非官方 / 非诊断声明</h2>
+        <ul>
+          <li><strong>非官方</strong>：本量表依据 MBTI 理论框架自行编写题目与文案，与 Myers-Briggs 类型指标（MBTI®）的官方机构、题目或评分体系无关联，也不代表官方结论；统一称为“基于 MBTI 理论的自我探索量表”。</li>
+          <li><strong>非诊断</strong>：本测试不是心理测量诊断工具，不能用于诊断人格障碍、情绪或精神健康问题，也不能替代专业心理咨询、医疗评估。</li>
+          <li><strong>非人才决策依据</strong>：结果不适合作为招聘、晋升、筛选或任何影响个人权益的决策依据。</li>
+          <li><strong>无真实常模/信度数据</strong>：当前没有真实人群常模、重测信度或效度证据，不提供任何编造的数值；心理测量学分析工具与常模建设方案见 <a href="psychometrics.md">docs/psychometrics.md</a>，真实常模状态为“建设中（n = 0）”，现有示例数据均为合成数据。</li>
+          <li><strong>情境性</strong>：人格偏好不是固定标签；同一人在不同时间、不同情境下作答可能得到不同结果。</li>
+          <li><strong>文案性质</strong>：结果页与高级报告中的描述属于解释性、启发性的自我反思材料，不是事实断言或绝对化评价。</li>
+        </ul>
+
+        <h2 id="verify">7. 可复现校验</h2>
+        <pre><code>node tools/check-data.js</code></pre>
+        <p>该脚本会校验题库结构（70 题 / 22 facet / 反向题 / 配对题 / 分页分散）、基础 16 型文案、计分公式与边界/一致性/双倾向用例、32 型可达性，以及 <code>data-deep.js</code> 中 <code>MBTI_DEEP</code> 的完整性，全部通过时退出码为 0。</p>
+      </div>
+
+      <footer class="doc-foot">
+        <p>
+          <a href="../index.html">返回测试首页</a> ·
+          <a href="methodology.md">Markdown 源文档</a> ·
+          <a href="psychometrics.md">心理测量学说明</a>
+        </p>
+        <p>本测试基于 MBTI 理论进行自我探索，是非官方测试，与 MBTI 官方机构无关，也不是科学诊断或医疗建议。</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,257 +1,115 @@
-/* 棱镜 MBTI —— 题目与 16 型文案
- * 题目按 EI → SN → TF → JP 循环排列，每个维度 7 题，共 28 题。
- * 每个选项的 pole 表示它计入哪个字母。
+/* 棱镜 MBTI · v2 题库与基础类型文案
+ * 5 维（EI / SN / TF / JP / AT）、22 个 facet、70 题：
+ *   - 66 道计分题：每个 facet 3 题，其中恰好 1 道反向题（reversed: true）
+ *   - 4 道一致性配对题：consistencyPair 1 / 2，不设 facet、不计入任何维度
+ * 每页 5 题，共 14 页；同一 facet 的 3 题分散在不同页，配对题不相邻。
+ * 作答为 5 级量表（1 非常不同意 … 5 非常同意），计分规则见 app.js 与 docs/methodology.md。
  */
 
 const DIMENSIONS = [
-  {
-    title: '能量方向',
-    left: 'E',
-    right: 'I',
-    leftName: '外向',
-    rightName: '内向',
-    leftHint: '在人群与交流里充电',
-    rightHint: '在独处与沉淀里充电'
-  },
-  {
-    title: '信息获取',
-    left: 'S',
-    right: 'N',
-    leftName: '实感',
-    rightName: '直觉',
-    leftHint: '相信具体的事实与经验',
-    rightHint: '留意可能性与言外之意'
-  },
-  {
-    title: '决策方式',
-    left: 'T',
-    right: 'F',
-    leftName: '思考',
-    rightName: '情感',
-    leftHint: '先看逻辑和结果是否成立',
-    rightHint: '先看人的感受与关系'
-  },
-  {
-    title: '生活方式',
-    left: 'J',
-    right: 'P',
-    leftName: '判断',
-    rightName: '感知',
-    leftHint: '喜欢清楚的结构与收尾',
-    rightHint: '喜欢开放的空间与弹性'
-  }
+  { key: 'EI', title: '能量方向', left: 'E', right: 'I', leftName: '外向', rightName: '内向', leftHint: '在人群与交流里充电', rightHint: '在独处与沉淀里充电' },
+  { key: 'SN', title: '信息获取', left: 'S', right: 'N', leftName: '实感', rightName: '直觉', leftHint: '相信具体的事实与经验', rightHint: '留意可能性与言外之意' },
+  { key: 'TF', title: '决策方式', left: 'T', right: 'F', leftName: '思考', rightName: '情感', leftHint: '先看逻辑和结果是否成立', rightHint: '先看人的感受与关系' },
+  { key: 'JP', title: '生活方式', left: 'J', right: 'P', leftName: '判断', rightName: '感知', leftHint: '喜欢清楚的结构与收尾', rightHint: '喜欢开放的空间与弹性' },
+  { key: 'AT', title: '心态韧性', left: 'A', right: 'T', leftName: '坚定', rightName: '敏感', leftHint: '面对压力更稳，相信自己的判断', rightHint: '对情绪与评价更敏锐，容易反复思量' }
+];
+
+const FACETS = [
+  { id: 'social_initiative', dim: 'EI', name: '社交主动', pole: 'E' },
+  { id: 'expressiveness', dim: 'EI', name: '表达互动', pole: 'E' },
+  { id: 'solitude_need', dim: 'EI', name: '独处充电', pole: 'I' },
+  { id: 'stimulation_seek', dim: 'EI', name: '新鲜刺激', pole: 'E' },
+  { id: 'social_battery', dim: 'EI', name: '人群续航', pole: 'E' },
+  { id: 'concrete_practical', dim: 'SN', name: '具体务实', pole: 'S' },
+  { id: 'imagination', dim: 'SN', name: '想象联想', pole: 'N' },
+  { id: 'abstract_thinking', dim: 'SN', name: '抽象思考', pole: 'N' },
+  { id: 'experience_reliance', dim: 'SN', name: '经验依赖', pole: 'S' },
+  { id: 'possibility_focus', dim: 'SN', name: '可能性关注', pole: 'N' },
+  { id: 'logic_analysis', dim: 'TF', name: '逻辑分析', pole: 'T' },
+  { id: 'fairness_principles', dim: 'TF', name: '原则公正', pole: 'T' },
+  { id: 'empathy_care', dim: 'TF', name: '共情关怀', pole: 'F' },
+  { id: 'values_alignment', dim: 'TF', name: '价值取向', pole: 'F' },
+  { id: 'conflict_directness', dim: 'TF', name: '直接坦率', pole: 'T' },
+  { id: 'planning', dim: 'JP', name: '计划性', pole: 'J' },
+  { id: 'orderliness', dim: 'JP', name: '条理性', pole: 'J' },
+  { id: 'closure_need', dim: 'JP', name: '确定需求', pole: 'J' },
+  { id: 'flexibility', dim: 'JP', name: '灵活性', pole: 'P' },
+  { id: 'spontaneity', dim: 'JP', name: '临场应变', pole: 'P' },
+  { id: 'confidence_resilience', dim: 'AT', name: '自信抗压', pole: 'A' },
+  { id: 'emotional_sensitivity', dim: 'AT', name: '情绪敏感', pole: 'T' }
 ];
 
 const QUESTIONS = [
-  /* 第 1 轮 */
-  {
-    text: '周五下班后，你最想怎么安排晚上？',
-    options: [
-      { text: '约上朋友出去坐坐，聊到尽兴', pole: 'E' },
-      { text: '回家独处，把一周的噪音关掉', pole: 'I' }
-    ]
-  },
-  {
-    text: '学一个新东西时，你更关注：',
-    options: [
-      { text: '具体的步骤和实际用法', pole: 'S' },
-      { text: '背后的原理和它还能怎么用', pole: 'N' }
-    ]
-  },
-  {
-    text: '朋友向你倾诉烦恼，你的第一反应是：',
-    options: [
-      { text: '帮 TA 分析问题出在哪、怎么解决', pole: 'T' },
-      { text: '先接住 TA 的情绪，让 TA 说完', pole: 'F' }
-    ]
-  },
-  {
-    text: '出门旅行前，你更可能：',
-    options: [
-      { text: '把行程和住宿安排得比较清楚', pole: 'J' },
-      { text: '留出空间，到了再说', pole: 'P' }
-    ]
-  },
-
-  /* 第 2 轮 */
-  {
-    text: '走进一个几乎全是陌生人的聚会，你通常会：',
-    options: [
-      { text: '先安静观察，等别人来搭话', pole: 'I' },
-      { text: '很快找到人聊起来，越聊越有劲', pole: 'E' }
-    ]
-  },
-  {
-    text: '听别人讲一件事，你更容易被什么吸引？',
-    options: [
-      { text: '话里没说出口的意思和联想', pole: 'N' },
-      { text: '细节、事实和前后经过', pole: 'S' }
-    ]
-  },
-  {
-    text: '做重要决定时，你更看重：',
-    options: [
-      { text: '对相关的人是否合适、是否公平', pole: 'F' },
-      { text: '逻辑上是否成立、结果是否最优', pole: 'T' }
-    ]
-  },
-  {
-    text: '面对截止日期，你通常：',
-    options: [
-      { text: '临近时效率最高，最后冲刺', pole: 'P' },
-      { text: '提前做完，留出余量', pole: 'J' }
-    ]
-  },
-
-  /* 第 3 轮 */
-  {
-    text: '遇到一件让你特别开心的事，你会：',
-    options: [
-      { text: '马上告诉别人，想让快乐多几个人知道', pole: 'E' },
-      { text: '先自己回味一会儿，慢慢消化', pole: 'I' }
-    ]
-  },
-  {
-    text: '做计划时，你更信任：',
-    options: [
-      { text: '对趋势和可能性的直觉', pole: 'N' },
-      { text: '过去验证过的经验', pole: 'S' }
-    ]
-  },
-  {
-    text: '团队里有人拖了后腿，你会：',
-    options: [
-      { text: '直接指出问题，把事推进下去', pole: 'T' },
-      { text: '先考虑对方的处境，再想办法', pole: 'F' }
-    ]
-  },
-  {
-    text: '你的桌面或房间更接近：',
-    options: [
-      { text: '东西各有位置，看着整齐', pole: 'J' },
-      { text: '乱中有序，自己能找到', pole: 'P' }
-    ]
-  },
-
-  /* 第 4 轮 */
-  {
-    text: '连续社交一整天之后，你更可能：',
-    options: [
-      { text: '被掏空，只想安静待着', pole: 'I' },
-      { text: '被充电，还想再聊一会儿', pole: 'E' }
-    ]
-  },
-  {
-    text: '看到一件从没见过的新产品，你会先想：',
-    options: [
-      { text: '它还能变成什么，有没有别的可能', pole: 'N' },
-      { text: '它具体怎么用，值不值得买', pole: 'S' }
-    ]
-  },
-  {
-    text: '别人批评你的作品，你更容易：',
-    options: [
-      { text: '先感到被否定，需要缓一缓', pole: 'F' },
-      { text: '关注意见本身是否合理', pole: 'T' }
-    ]
-  },
-  {
-    text: '朋友临时改变计划，你会：',
-    options: [
-      { text: '觉得挺好，正合我意', pole: 'P' },
-      { text: '有点不舒服，需要重新安排', pole: 'J' }
-    ]
-  },
-
-  /* 第 5 轮 */
-  {
-    text: '小组讨论时，你更习惯：',
-    options: [
-      { text: '边说边想，在交流里把思路理清', pole: 'E' },
-      { text: '先在心里想好，再开口', pole: 'I' }
-    ]
-  },
-  {
-    text: '你更喜欢哪种表达方式？',
-    options: [
-      { text: '直白、具体、有例子', pole: 'S' },
-      { text: '有比喻、留一点想象空间', pole: 'N' }
-    ]
-  },
-  {
-    text: '你更希望别人怎么评价你？',
-    options: [
-      { text: '靠谱、有判断力', pole: 'T' },
-      { text: '温暖、值得信赖', pole: 'F' }
-    ]
-  },
-  {
-    text: '开始做一件事之前，你更希望：',
-    options: [
-      { text: '先知道清楚的目标和步骤', pole: 'J' },
-      { text: '先动起来，边做边调整', pole: 'P' }
-    ]
-  },
-
-  /* 第 6 轮 */
-  {
-    text: '你的通讯录更接近哪一种？',
-    options: [
-      { text: '少数几个能深聊的人，联系不算频繁', pole: 'I' },
-      { text: '很多能随时约出来的人，关系面很广', pole: 'E' }
-    ]
-  },
-  {
-    text: '回忆一段经历，你记住更多的是：',
-    options: [
-      { text: '当时发生了什么，谁说了什么', pole: 'S' },
-      { text: '当时的整体感觉和它意味着什么', pole: 'N' }
-    ]
-  },
-  {
-    text: '看电影时，你更容易被什么打动？',
-    options: [
-      { text: '人物的情感和关系', pole: 'F' },
-      { text: '情节的逻辑和设定', pole: 'T' }
-    ]
-  },
-  {
-    text: '购物时，你更常：',
-    options: [
-      { text: '逛到哪算哪，看到合适的再说', pole: 'P' },
-      { text: '列好清单，按计划买', pole: 'J' }
-    ]
-  },
-
-  /* 第 7 轮 */
-  {
-    text: '周末突然空出完整的一天，你会：',
-    options: [
-      { text: '找点热闹的事做，不想浪费', pole: 'E' },
-      { text: '享受不被打扰的独处，谁也别找我', pole: 'I' }
-    ]
-  },
-  {
-    text: '面对一个反复出现的老问题，你倾向于：',
-    options: [
-      { text: '试试没走过的路，哪怕冒点险', pole: 'N' },
-      { text: '用可靠的老办法，先把它解决', pole: 'S' }
-    ]
-  },
-  {
-    text: '当规则和人情发生冲突，你通常：',
-    options: [
-      { text: '按规则来，标准不能随意改', pole: 'T' },
-      { text: '看具体情况，倾向照顾人', pole: 'F' }
-    ]
-  },
-  {
-    text: '一天结束时，你更享受：',
-    options: [
-      { text: '把待办一项项划掉的感觉', pole: 'J' },
-      { text: '自由地度过，不用对着清单', pole: 'P' }
-    ]
-  }
+  { id: 'q1', text: '我常常拖到最后一刻才开始安排。', facet: 'planning', reversed: true },
+  { id: 'q2', text: '为了不伤和气，我通常会把自己的反对意见咽回去。', facet: 'conflict_directness', reversed: true },
+  { id: 'q3', text: '面对不确定的局面，我相信自己能应付得来。', facet: 'confidence_resilience', reversed: false },
+  { id: 'q4', text: '我喜欢提前把周末的安排定下来。', consistencyPair: 1, reversed: false },
+  { id: 'q5', text: '做什么事我都希望提前安排得明明白白。', facet: 'spontaneity', reversed: true },
+  { id: 'q6', text: '处理事情时，我会先确认标准是否统一、是否公平。', facet: 'fairness_principles', reversed: false },
+  { id: 'q7', text: '做重要的事之前，我会先列好计划再动手。', facet: 'planning', reversed: false },
+  { id: 'q8', text: '做决定时，感受和直觉往往比逻辑分析更能说服我。', facet: 'logic_analysis', reversed: true },
+  { id: 'q9', text: '我更关注事情现在是什么样，而不是它可能变成什么样。', facet: 'possibility_focus', reversed: true },
+  { id: 'q10', text: '计划有变时，我能很快调整，不会太介意。', facet: 'flexibility', reversed: false },
+  { id: 'q11', text: '我喜欢尝试没去过的地方、没做过的事。', facet: 'stimulation_seek', reversed: false },
+  { id: 'q12', text: '我容易被“还有别的可能”这种想法吸引。', facet: 'possibility_focus', reversed: false },
+  { id: 'q13', text: '解决问题时，我更相信具体可行的办法。', facet: 'concrete_practical', reversed: false },
+  { id: 'q14', text: '我很少去想那些还没发生的事。', facet: 'imagination', reversed: true },
+  { id: 'q15', text: '面对别人的烦恼，我常常先想怎么解决，而不是先安慰。', facet: 'empathy_care', reversed: true },
+  { id: 'q16', text: '比起理论，我更愿意聊眼前具体的事情。', facet: 'abstract_thinking', reversed: true },
+  { id: 'q17', text: '只要结果划算，事情是否合乎我的价值观并不重要。', facet: 'values_alignment', reversed: true },
+  { id: 'q18', text: '在陌生的场合，我愿意主动开口认识新朋友。', consistencyPair: 2, reversed: false },
+  { id: 'q19', text: '我很少因为小事而产生明显的情绪波动。', facet: 'emotional_sensitivity', reversed: true },
+  { id: 'q20', text: '聊天时，我的表情和肢体语言比较丰富。', facet: 'expressiveness', reversed: false },
+  { id: 'q21', text: '我习惯追问事情背后的原理和规律。', facet: 'abstract_thinking', reversed: false },
+  { id: 'q22', text: '做选择时，我很在意它是否符合我内心看重的价值。', facet: 'values_alignment', reversed: false },
+  { id: 'q23', text: '在聚会里，我常常是那个先发起话题的人。', facet: 'social_initiative', reversed: false },
+  { id: 'q24', text: '事情没有定论时，我会觉得不太安心。', facet: 'closure_need', reversed: false },
+  { id: 'q25', text: '我常常忽略眼前的细节，只关注脑子里的大方向。', facet: 'concrete_practical', reversed: true },
+  { id: 'q26', text: '我的物品和文件一般都放在固定的位置。', facet: 'orderliness', reversed: false },
+  { id: 'q27', text: '只要出发点是好意，偶尔通融一下规则也无妨。', facet: 'fairness_principles', reversed: true },
+  { id: 'q28', text: '比起热闹新鲜的安排，我更偏爱熟悉安稳的节奏。', facet: 'stimulation_seek', reversed: true },
+  { id: 'q29', text: '我会留意身边人状态的变化，并主动关心。', facet: 'empathy_care', reversed: false },
+  { id: 'q30', text: '我很少在别人面前表露自己的情绪。', facet: 'expressiveness', reversed: true },
+  { id: 'q31', text: '我能长期忍受事情悬而未决的状态。', facet: 'closure_need', reversed: true },
+  { id: 'q32', text: '我喜欢把要做的事整理成清单。', facet: 'orderliness', reversed: false },
+  { id: 'q33', text: '遇到分歧时，我会先分析双方的逻辑是否站得住脚。', facet: 'logic_analysis', reversed: false },
+  { id: 'q34', text: '别人的一句评价，可能会让我反复琢磨很久。', facet: 'emotional_sensitivity', reversed: false },
+  { id: 'q35', text: '社交活动结束回家后，我通常还有余力做点自己的事。', facet: 'social_battery', reversed: false },
+  { id: 'q36', text: '我对自己的情绪变化非常敏感。', facet: 'emotional_sensitivity', reversed: false },
+  { id: 'q37', text: '忙完一天后，我需要一段独处的时间来恢复精力。', facet: 'solitude_need', reversed: false },
+  { id: 'q38', text: '讨论一件事时，我常会想到它未来可能带来的变化。', facet: 'possibility_focus', reversed: false },
+  { id: 'q39', text: '看到平常的东西，我常会联想到别的用途或故事。', facet: 'imagination', reversed: false },
+  { id: 'q40', text: '我不太喜欢临时改变已经定好的安排。', facet: 'flexibility', reversed: true },
+  { id: 'q41', text: '我觉得把问题当面说清楚，比绕弯子更有效。', facet: 'conflict_directness', reversed: false },
+  { id: 'q42', text: '生活里有点变化和新鲜感，会让我更有精神。', facet: 'stimulation_seek', reversed: false },
+  { id: 'q43', text: '我习惯把复杂问题拆开，逐条分析利弊。', facet: 'logic_analysis', reversed: false },
+  { id: 'q44', text: '我的桌面或房间常常比较杂乱。', facet: 'orderliness', reversed: true },
+  { id: 'q45', text: '我习惯提前想好接下来几步怎么走。', facet: 'planning', reversed: false },
+  { id: 'q46', text: '我更愿意到了周末当天再看情况决定做什么。', consistencyPair: 1, reversed: true },
+  { id: 'q47', text: '需要和陌生人打交道时，我更愿意等对方先开口。', facet: 'social_initiative', reversed: true },
+  { id: 'q48', text: '人多的场合待久了，我会想找个安静的角落待一会儿。', facet: 'solitude_need', reversed: false },
+  { id: 'q49', text: '和很多人相处一段时间后，我很快就觉得累，想赶紧离开。', facet: 'social_battery', reversed: true },
+  { id: 'q50', text: '突然空出一段时间，我会很享受随性安排。', facet: 'spontaneity', reversed: false },
+  { id: 'q51', text: '我经常在脑海里设想各种画面和情节。', facet: 'imagination', reversed: false },
+  { id: 'q52', text: '有想法时，我习惯马上说出来和大家讨论。', facet: 'expressiveness', reversed: false },
+  { id: 'q53', text: '我常凭当下的感觉决定接下来做什么。', facet: 'spontaneity', reversed: false },
+  { id: 'q54', text: '我希望能尽快给一件事一个明确的结论。', facet: 'closure_need', reversed: false },
+  { id: 'q55', text: '连续参加几场社交活动，我依然觉得有精力。', facet: 'social_battery', reversed: false },
+  { id: 'q56', text: '我享受讨论抽象的概念和理论。', facet: 'abstract_thinking', reversed: false },
+  { id: 'q57', text: '只要有人陪着，我就能一直保持状态，不太需要独处。', facet: 'solitude_need', reversed: true },
+  { id: 'q58', text: '遇到类似的问题，我通常会参考以前成功过的做法。', facet: 'experience_reliance', reversed: false },
+  { id: 'q59', text: '遇到突发情况，我往往能顺势换一种做法。', facet: 'flexibility', reversed: false },
+  { id: 'q60', text: '意见不同时，我会直接说出自己的看法。', facet: 'conflict_directness', reversed: false },
+  { id: 'q61', text: '相比过来人的经验，我更相信尚未被验证的新想法。', facet: 'experience_reliance', reversed: true },
+  { id: 'q62', text: '别人情绪不好时，我很容易感同身受。', facet: 'empathy_care', reversed: false },
+  { id: 'q63', text: '学一样新东西，我喜欢先看实际的操作步骤。', facet: 'concrete_practical', reversed: false },
+  { id: 'q64', text: '遇到挫折后，我通常能比较快地恢复状态。', facet: 'confidence_resilience', reversed: false },
+  { id: 'q65', text: '我认为规则一旦定下，就应该对所有人一视同仁。', facet: 'fairness_principles', reversed: false },
+  { id: 'q66', text: '做判断时，我更依赖过去亲身验证过的经验。', facet: 'experience_reliance', reversed: false },
+  { id: 'q67', text: '一次失败会让我很长时间怀疑自己。', facet: 'confidence_resilience', reversed: true },
+  { id: 'q68', text: '在陌生的场合，我通常会保持安静，等别人先开口。', consistencyPair: 2, reversed: true },
+  { id: 'q69', text: '到了一个新环境，我通常会主动和身边的人打招呼。', facet: 'social_initiative', reversed: false },
+  { id: 'q70', text: '我更看重一件事对自己的意义，而不只是利益。', facet: 'values_alignment', reversed: false }
 ];
 
 const MBTI_TYPES = {
@@ -303,7 +161,7 @@ const MBTI_TYPES = {
   ESFP: {
     name: '表演者',
     nickname: '全场的发光体',
-    desc: '你天生会读空气，也愿意把快乐分给身边的人。你注重当下的体验，喜欢热闹、美感和真实的连接。你不太记仇，情绪来得快也去得快。你愿意尝试，常凭直觉抓住让人开心的机会。你在的地方很少冷场，也常第一个注意到谁被晾在一边。你对生活的热情不是浅薄，而是一种把人拉回此刻的能力。你的挑战在于长期承诺与延迟满足：当此刻太有趣，未来的计划容易被搁置。给自己留一点安静的时间，你会发现快乐之外，还有更稳的力量。'
+    desc: '你往往能读懂气氛，也愿意把快乐分给身边的人。你注重当下的体验，喜欢热闹、美感和真实的连接。你不太记仇，情绪来得快也去得快。你愿意尝试，常凭直觉抓住让人开心的机会。你在的地方很少冷场，也常第一个注意到谁被晾在一边。你对生活的热情不是浅薄，而是一种把人拉回此刻的能力。你的挑战在于长期承诺与延迟满足：当此刻太有趣，未来的计划容易被搁置。给自己留一点安静的时间，你会发现快乐之外，还有更稳的力量。'
   },
   ENFP: {
     name: '竞选者',
