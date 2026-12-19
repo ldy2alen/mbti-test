@@ -1,6 +1,7 @@
-/* 棱镜 MBTI Pro（v2）—— 计分引擎与页面逻辑
+/* 棱镜 MBTI Pro（v2.1）—— 计分引擎与页面逻辑
  * 计分引擎为纯函数，不依赖 DOM，可在 Node 中通过 PrismScoring 复用（见 tools/check-data.js）。
  * 页面部分只在浏览器环境（存在 document）中初始化。
+ * v2.1：答题改为「一页一题」（共 70 屏），首次作答短暂反馈后自动进入下一题，末题与改答停留当前题。
  */
 (function (root) {
   'use strict';
@@ -241,15 +242,14 @@
   if (typeof document === 'undefined') return;
 
   /* ======================================================================
-   * 二、页面逻辑
+   * 二、页面逻辑（v2.1：一页一题、首次作答自动进入下一题、续答、演示解锁、分享）
    * ==================================================================== */
 
   var STORAGE_KEY = 'prism-mbti-state-v2';
   var SESSION_KEY = 'prism-mbti-quizzing-v2';
   var UNLOCK_KEY = 'prism-mbti-unlock-v2';
-  var PAGE_SIZE = 5;
   var TOTAL = QUESTIONS.length;
-  var PAGES = Math.ceil(TOTAL / PAGE_SIZE);
+  var ADVANCE_DELAY = 360; // 首次作答后的短暂反馈时长（约 300–450ms），随后自动进入下一题
 
   var SCALE_LABELS = {};
   SCALE.forEach(function (item) { SCALE_LABELS[item.value] = item.label; });
@@ -282,13 +282,16 @@
   var resumeBtn = $('resumeBtn');
   var dimList = $('dimList');
 
-  var pageLabel = $('pageLabel');
-  var progressFraction = $('progressFraction');
+  var progressCount = $('progressCount');
+  var progressAnswered = $('progressAnswered');
   var progressTrack = $('progressTrack');
   var progressFill = $('progressFill');
   var questionPanel = $('questionPanel');
-  var pageQuestions = $('pageQuestions');
-  var pageError = $('pageError');
+  var questionCard = $('questionCard');
+  var questionKicker = $('questionKicker');
+  var questionText = $('questionText');
+  var scaleGroup = $('scaleGroup');
+  var quizStatus = $('quizStatus');
   var prevBtn = $('prevBtn');
   var nextBtn = $('nextBtn');
 
@@ -321,8 +324,10 @@
   var cancelUnlockBtn = $('cancelUnlockBtn');
 
   var answers = new Array(TOTAL).fill(null);
-  var page = 0;
+  var current = 0; // 当前题号（0–69）
   var completed = false;
+  var advanceTimer = null;
+  var lastResult = null;
   var toastTimer = null;
   var copyTimer = null;
 
@@ -340,7 +345,11 @@
 
   function writeStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers: answers, page: page, completed: completed }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        answers: answers,
+        current: current,
+        completed: completed
+      }));
     } catch (err) {
       /* 隐私模式或存储已满时静默降级，不影响作答 */
     }
@@ -517,88 +526,39 @@
     resumeBtn.textContent = '';
   }
 
-  /* ---------- 答题 ---------- */
+  /* ---------- 答题（一页一题） ---------- */
 
-  function pad2(number) {
-    return number < 10 ? '0' + number : String(number);
+  function announce(message) {
+    if (quizStatus) quizStatus.textContent = message || '';
   }
 
-  function pageStart(p) {
-    return p * PAGE_SIZE;
-  }
-
-  function pageEndIndex(p) {
-    return Math.min(pageStart(p) + PAGE_SIZE, TOTAL) - 1;
-  }
-
-  function setPageError(message) {
-    if (!message) {
-      pageError.hidden = true;
-      pageError.textContent = '';
-      return;
+  function cancelAdvance() {
+    if (advanceTimer) {
+      clearTimeout(advanceTimer);
+      advanceTimer = null;
     }
-    pageError.textContent = message;
-    pageError.hidden = false;
+    if (scaleGroup) {
+      scaleGroup.classList.remove('is-advancing');
+      Array.prototype.forEach.call(scaleGroup.querySelectorAll('input[type="radio"]'), function (input) {
+        input.disabled = false;
+      });
+    }
   }
 
-  function renderPage() {
-    var start = pageStart(page);
-    var end = pageEndIndex(page);
-
-    pageLabel.textContent = '第 ' + (page + 1) + ' / ' + PAGES + ' 页';
-    progressFraction.textContent = pad2(start + 1) + '–' + pad2(end + 1) + ' / ' + pad2(TOTAL);
-    progressFill.style.width = ((page + 1) / PAGES) * 100 + '%';
-    progressTrack.setAttribute('aria-valuenow', String(page + 1));
-    progressTrack.setAttribute('aria-valuemax', String(PAGES));
-    progressTrack.setAttribute('aria-valuetext', '第 ' + (page + 1) + ' 页，共 ' + PAGES + ' 页，第 ' + (start + 1) + '–' + (end + 1) + ' 题，共 ' + TOTAL + ' 题');
-
-    pageQuestions.replaceChildren();
-    setPageError('');
-
-    for (var i = start; i <= end; i++) {
-      pageQuestions.append(buildQuestionBlock(i));
-    }
-
-    prevBtn.disabled = page === 0;
-    nextBtn.textContent = page === PAGES - 1 ? '查看结果' : '下一页';
-
-    questionPanel.classList.remove('q-enter');
-    void questionPanel.offsetWidth;
-    questionPanel.classList.add('q-enter');
-
-    var firstText = pageQuestions.querySelector('.q-text');
-    if (firstText) {
-      firstText.focus({ preventScroll: true });
-    }
-    window.scrollTo(0, 0);
+  function updateProgress() {
+    var number = current + 1;
+    var answered = answers.filter(function (value) { return value !== null; }).length;
+    progressCount.textContent = '第 ' + number + ' / ' + TOTAL + ' 题';
+    progressAnswered.textContent = '已答 ' + answered + ' / ' + TOTAL;
+    progressFill.style.width = ((number / TOTAL) * 100) + '%';
+    progressTrack.setAttribute('aria-valuemax', String(TOTAL));
+    progressTrack.setAttribute('aria-valuenow', String(number));
+    progressTrack.setAttribute('aria-valuetext', '第 ' + number + ' 题，共 ' + TOTAL + ' 题，已答 ' + answered + ' 题');
   }
 
-  function buildQuestionBlock(index) {
-    var question = QUESTIONS[index];
-    var block = document.createElement('div');
-    block.className = 'q-item';
-    block.dataset.index = String(index);
-    block.setAttribute('role', 'group');
-    block.setAttribute('aria-labelledby', 'qLabel' + index);
-
-    var text = document.createElement('p');
-    text.className = 'q-text';
-    text.id = 'qLabel' + index;
-    text.tabIndex = -1;
-
-    var no = document.createElement('span');
-    no.className = 'q-no';
-    no.textContent = pad2(index + 1);
-    no.setAttribute('aria-hidden', 'true');
-
-    var body = document.createElement('span');
-    body.className = 'q-body';
-    body.textContent = question.text;
-    text.append(no, body);
-
-    var scale = document.createElement('div');
-    scale.className = 'scale';
-
+  function buildScale(index) {
+    scaleGroup.replaceChildren();
+    scaleGroup.classList.remove('is-advancing');
     SCALE.forEach(function (option) {
       var label = document.createElement('label');
       label.className = 'scale-opt';
@@ -608,7 +568,9 @@
       input.name = 'q' + (index + 1);
       input.value = String(option.value);
       input.checked = answers[index] === option.value;
+      input.setAttribute('aria-label', option.value + ' ' + option.label);
       input.addEventListener('change', function () {
+        if (!input.checked) return;
         selectAnswer(index, option.value);
       });
 
@@ -621,81 +583,144 @@
       var lbl = document.createElement('span');
       lbl.className = 'scale-label';
       lbl.textContent = option.label;
-      face.append(num, lbl);
+      var mark = document.createElement('span');
+      mark.className = 'scale-mark';
+      mark.setAttribute('aria-hidden', 'true');
 
+      face.append(num, lbl, mark);
       label.append(input, face);
-      scale.append(label);
+      scaleGroup.append(label);
     });
+  }
 
-    block.append(text, scale);
-    return block;
+  function syncChecked(index, value) {
+    var inputs = scaleGroup.querySelectorAll('input[type="radio"]');
+    var checkedInput = null;
+    Array.prototype.forEach.call(inputs, function (input) {
+      input.checked = Number(input.value) === value;
+      if (input.checked) checkedInput = input;
+    });
+    var active = document.activeElement;
+    if (checkedInput && active && active !== checkedInput && scaleGroup.contains(active)) {
+      checkedInput.focus({ preventScroll: true });
+    }
+  }
+
+  function renderQuestion(focusTarget) {
+    var index = current;
+    var question = QUESTIONS[index];
+    var isLast = index === TOTAL - 1;
+    var answered = answers[index] !== null;
+
+    updateProgress();
+    questionKicker.textContent = '第 ' + (index + 1) + ' 题';
+    questionText.textContent = question.text;
+    buildScale(index);
+
+    prevBtn.disabled = index === 0;
+    nextBtn.textContent = isLast ? '查看结果' : '下一题';
+    nextBtn.disabled = !answered;
+    nextBtn.classList.toggle('is-ready', isLast && answered);
+    announce('');
+
+    questionCard.classList.remove('q-enter');
+    void questionCard.offsetWidth;
+    questionCard.classList.add('q-enter');
+
+    if (focusTarget === 'title') {
+      questionText.focus({ preventScroll: true });
+    } else if (focusTarget === 'next') {
+      nextBtn.focus({ preventScroll: true });
+    } else if (focusTarget === 'option' && answered) {
+      var checked = scaleGroup.querySelector('input[type="radio"]:checked');
+      if (checked) checked.focus({ preventScroll: true });
+    }
+    window.scrollTo(0, 0);
   }
 
   function selectAnswer(index, value) {
-    if (completed) return;
-    if (value < 1 || value > 5) return;
+    if (completed || index !== current) return;
+    if (advanceTimer) return;
+    if (!(value >= 1 && value <= 5)) return;
+
+    var wasAnswered = answers[index] !== null;
     answers[index] = value;
+    syncChecked(index, value);
     writeStorage();
+    updateProgress();
 
-    var block = pageQuestions.querySelector('.q-item[data-index="' + index + '"]');
-    if (block) block.classList.remove('is-missing');
+    var isLast = index === TOTAL - 1;
+    nextBtn.disabled = false;
+    nextBtn.classList.toggle('is-ready', isLast);
 
-    if (!pageError.hidden) {
-      var missing = [];
-      for (var i = pageStart(page); i <= pageEndIndex(page); i++) {
-        if (answers[i] === null) missing.push(i + 1);
-      }
-      if (!missing.length) setPageError('');
+    var labelText = SCALE_LABELS[value] || '';
+
+    // 改答已答过的题：停留在当前题，由「下一题」继续。
+    if (wasAnswered) {
+      announce('已更新答案：' + labelText + '。');
+      return;
     }
+
+    // 末题：不自动跳走，显示/启用「查看结果」。
+    if (isLast) {
+      announce('已记录：' + labelText + '。请点击「查看结果」。');
+      nextBtn.focus({ preventScroll: true });
+      return;
+    }
+
+    // 首次作答：短暂反馈后自动进入下一题。
+    announce('已选择：' + labelText + '，即将进入下一题。');
+    scaleGroup.classList.add('is-advancing');
+    Array.prototype.forEach.call(scaleGroup.querySelectorAll('input[type="radio"]'), function (input) {
+      input.disabled = true;
+    });
+
+    var fromIndex = index;
+    advanceTimer = setTimeout(function () {
+      advanceTimer = null;
+      if (document.body.dataset.view !== 'quiz' || completed) return;
+      if (current !== fromIndex) return;
+      current = fromIndex + 1;
+      writeStorage();
+      renderQuestion('title');
+    }, ADVANCE_DELAY);
   }
 
   function goPrev() {
-    if (page === 0) return;
-    page -= 1;
+    cancelAdvance();
+    if (current === 0) return;
+    current -= 1;
     writeStorage();
-    renderPage();
+    renderQuestion('title');
   }
 
   function goNext() {
-    var missing = [];
-    for (var i = pageStart(page); i <= pageEndIndex(page); i++) {
-      if (answers[i] === null) missing.push(i + 1);
-    }
-    if (missing.length) {
-      setPageError('本页还有 ' + missing.length + ' 题未作答：第 ' + missing.join('、') + ' 题。');
-      Array.prototype.forEach.call(pageQuestions.querySelectorAll('.q-item.is-missing'), function (node) {
-        node.classList.remove('is-missing');
-      });
-      var firstBlock = pageQuestions.querySelector('.q-item[data-index="' + (missing[0] - 1) + '"]');
-      if (firstBlock) {
-        firstBlock.classList.add('is-missing');
-        var firstText = firstBlock.querySelector('.q-text');
-        if (firstText) firstText.focus({ preventScroll: false });
-        else firstBlock.querySelector('input[type="radio"]').focus({ preventScroll: false });
-      }
+    cancelAdvance();
+    if (answers[current] === null) {
+      announce('请先为本题选择答案，再进入下一题。');
       return;
     }
-
-    if (page === PAGES - 1) {
+    if (current >= TOTAL - 1) {
       finishTest();
       return;
     }
-
-    page += 1;
+    current += 1;
     writeStorage();
-    renderPage();
+    renderQuestion('title');
   }
 
   function finishTest() {
+    cancelAdvance();
     var missing = [];
     for (var i = 0; i < TOTAL; i++) {
-      if (answers[i] === null) missing.push(i + 1);
+      if (answers[i] === null) missing.push(i);
     }
     if (missing.length) {
-      page = Math.floor((missing[0] - 1) / PAGE_SIZE);
+      current = missing[0];
       writeStorage();
-      renderPage();
-      setPageError('还有题目没有回答：第 ' + missing.slice(0, 10).join('、') + (missing.length > 10 ? ' 等' : '') + ' 题。');
+      if (document.body.dataset.view !== 'quiz') showView('quiz');
+      renderQuestion('title');
+      announce('还有 ' + missing.length + ' 题未作答，已跳转到第 ' + (missing[0] + 1) + ' 题。');
       return;
     }
 
@@ -1095,8 +1120,6 @@
 
   /* ---------- 解锁弹窗 ---------- */
 
-  var lastResult = null;
-
   function getDialogFocusable(dialog) {
     var nodes = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     return Array.prototype.filter.call(nodes, function (el) {
@@ -1169,18 +1192,20 @@
   /* ---------- 流程 ---------- */
 
   function startTest() {
+    cancelAdvance();
     answers = new Array(TOTAL).fill(null);
-    page = 0;
+    current = 0;
     completed = false;
     clearTimeout(copyTimer);
     writeStorage();
     setSession(true);
     showView('quiz');
-    renderPage();
+    renderQuestion('title');
     updateHome();
   }
 
   function resumeTest() {
+    cancelAdvance();
     if (completed && answers.every(function (value) { return value !== null; })) {
       showView('result');
       renderResult();
@@ -1188,12 +1213,13 @@
     }
     setSession(true);
     showView('quiz');
-    renderPage();
+    renderQuestion('title');
   }
 
   function clearProgress() {
+    cancelAdvance();
     answers = new Array(TOTAL).fill(null);
-    page = 0;
+    current = 0;
     completed = false;
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1224,6 +1250,7 @@
     completed = Boolean(saved.completed) && allAnswered;
 
     if (completed) {
+      current = TOTAL - 1;
       setSession(false);
       showView('result');
       renderResult();
@@ -1231,13 +1258,18 @@
       return;
     }
 
-    var savedPage = Number(saved.page);
-    page = Number.isInteger(savedPage) ? Math.min(Math.max(savedPage, 0), PAGES - 1) : 0;
+    var savedCurrent = Number(saved.current);
+    if (Number.isInteger(savedCurrent)) {
+      current = Math.min(Math.max(savedCurrent, 0), TOTAL - 1);
+    } else {
+      var firstMissing = answers.indexOf(null);
+      current = firstMissing === -1 ? TOTAL - 1 : firstMissing;
+    }
 
     var answered = answers.filter(function (value) { return value !== null; }).length;
     if (answered > 0 && isSessionOn()) {
       showView('quiz');
-      renderPage();
+      renderQuestion('title');
     } else {
       updateHome();
       showView('home');
@@ -1247,9 +1279,6 @@
   function hydrateTotals() {
     document.querySelectorAll('[data-question-count]').forEach(function (node) {
       node.textContent = String(TOTAL);
-    });
-    document.querySelectorAll('[data-page-count]').forEach(function (node) {
-      node.textContent = String(PAGES);
     });
     document.querySelectorAll('[data-dimension-count]').forEach(function (node) {
       node.textContent = String(DIMENSIONS.length);
@@ -1261,11 +1290,11 @@
     var meta = document.getElementById('metaDescription');
     if (meta) {
       meta.setAttribute('content',
-        TOTAL + ' 道题、' + PAGES + ' 页、5 级量表、' + DIMENSIONS.length + ' 个维度与 ' +
+        TOTAL + ' 道题（一页一题）、5 级量表、' + DIMENSIONS.length + ' 个维度与 ' +
         FACETS.length + ' 个子维度的自我探索测试，了解你的人格坐标与心态类型。');
     }
 
-    progressTrack.setAttribute('aria-valuemax', String(PAGES));
+    progressTrack.setAttribute('aria-valuemax', String(TOTAL));
   }
 
   /* ---------- 事件 ---------- */
@@ -1299,41 +1328,49 @@
   }
 
   brandBtn.addEventListener('click', function () {
+    cancelAdvance();
     setSession(false);
     updateHome();
     showView('home');
   });
 
-  // 键盘：数字 1–5 为当前聚焦/首个未答题目作答；不自动跳页。
+  // 键盘：1–5 选择当前题；← / → 上一题 / 下一题（末题用「查看结果」）。
   document.addEventListener('keydown', function (event) {
     if (document.body.dataset.view !== 'quiz') return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (!/^[1-5]$/.test(event.key)) return;
 
     var target = event.target;
     var tagName = target && target.tagName ? target.tagName.toUpperCase() : '';
     if (tagName === 'TEXTAREA' || tagName === 'SELECT') return;
     if (target && target.isContentEditable) return;
 
-    var block = target && target.closest ? target.closest('.q-item') : null;
-    if (!block) {
-      if (tagName === 'BUTTON' || tagName === 'A' || tagName === 'INPUT' || tagName === 'SUMMARY') return;
-      var items = pageQuestions.querySelectorAll('.q-item');
-      for (var i = 0; i < items.length; i++) {
-        var idx = Number(items[i].dataset.index);
-        if (answers[idx] === null) { block = items[i]; break; }
-      }
-      if (!block && items.length) block = items[0];
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goPrev();
+      return;
     }
-    if (!block) return;
 
-    var questionIndex = Number(block.dataset.index);
-    var radio = block.querySelector('input[type="radio"][value="' + event.key + '"]');
-    if (!radio) return;
-    event.preventDefault();
-    radio.checked = true;
-    selectAnswer(questionIndex, Number(event.key));
-    radio.focus({ preventScroll: true });
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (advanceTimer) cancelAdvance();
+      if (current >= TOTAL - 1) {
+        if (answers[current] !== null) {
+          nextBtn.focus({ preventScroll: true });
+        } else {
+          announce('请先为本题选择答案，再查看结果。');
+        }
+        return;
+      }
+      goNext();
+      return;
+    }
+
+    if (/^[1-5]$/.test(event.key)) {
+      if (event.repeat) return;
+      event.preventDefault();
+      if (advanceTimer) return;
+      selectAnswer(current, Number(event.key));
+    }
   });
 
   /* ---------- 启动 ---------- */
@@ -1345,8 +1382,9 @@
   // 对外暴露只读调试/测试入口（不改变页面行为）
   root.PrismApp = {
     UnlockService: UnlockService,
+    advanceDelay: ADVANCE_DELAY,
     getState: function () {
-      return { answers: answers.slice(), page: page, completed: completed, unlocked: unlocked };
+      return { answers: answers.slice(), current: current, page: current, completed: completed, unlocked: unlocked };
     },
     getResult: function () {
       return computeResult(answers);

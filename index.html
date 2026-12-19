@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f2f8">
+  <meta name="theme-color" content="#faf9fb">
   <title>棱镜 MBTI Pro · 五维人格探索量表</title>
   <meta name="description" id="metaDescription" content="基于 MBTI 理论的五维人格与心态自我探索量表。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f2f8'/%3E%3Crect x='4' y='4' width='24' height='24' rx='7' fill='none' stroke='%231a1729' stroke-width='2'/%3E%3Cpath d='M16 4v24M4 16h24' stroke='%231a1729' stroke-opacity='.3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23dff25c' stroke='%231a1729' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23faf9fb'/%3E%3Cpath d='M16 5.5 26.5 24h-21z' fill='none' stroke='%230b57d0' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M16 5.5V24' stroke='%237134d6' stroke-width='2'/%3E%3Cpath d='M6 24h20' stroke='%23b3204a' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-view="home">
@@ -15,10 +15,19 @@
   <div class="app">
     <header class="topbar">
       <button class="brand" type="button" id="brandBtn" aria-label="返回首页">
-        <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-          <rect x="2" y="2" width="22" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
-          <path d="M13 2v22M2 13h22" stroke="currentColor" stroke-width="1.1" opacity=".3"></path>
-          <circle cx="13" cy="13" r="3.4" fill="#dff25c" stroke="currentColor" stroke-width="1.2"></circle>
+        <svg class="brand-mark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#1a73e8"></stop>
+              <stop offset=".52" stop-color="#8a4ddb"></stop>
+              <stop offset="1" stop-color="#d24b78"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M15 3.5 26.5 24.5h-23z" fill="none" stroke="url(#brandGrad)" stroke-width="2.2" stroke-linejoin="round"></path>
+          <path d="M15 3.5v21" stroke="#7134d6" stroke-width="1.8"></path>
+          <circle cx="8.2" cy="21.4" r="2.1" fill="#1a73e8"></circle>
+          <circle cx="15" cy="17.4" r="2.1" fill="#8a4ddb"></circle>
+          <circle cx="21.8" cy="21.4" r="2.1" fill="#d24b78"></circle>
         </svg>
         <span class="brand-name">棱镜<span class="brand-sub">MBTI PRO</span></span>
       </button>
@@ -34,7 +43,7 @@
           <div class="hero-copy">
             <p class="intro-line">基于 MBTI 理论的自我探索量表</p>
             <h1 id="homeTitle">看见你的<br><span class="mark">人格坐标</span></h1>
-            <p class="lede"><span data-question-count></span> 道题，每页 5 题共 <span data-page-count></span> 页，5 级量表，覆盖 <span data-dimension-count></span> 个维度与 <span data-facet-count></span> 个子维度。没有标准答案，按真实感受作答，约 10 分钟看见自己的偏好坐标与心态类型。</p>
+            <p class="lede"><span data-question-count></span> 道题，一页一题，5 级量表，覆盖 <span data-dimension-count></span> 个维度与 <span data-facet-count></span> 个子维度。没有标准答案，按真实感受作答，约 10 分钟看见自己的偏好坐标与心态类型。</p>
             <div class="hero-actions">
               <button class="btn btn-primary btn-lg" id="startBtn" type="button">开始测试</button>
               <button class="btn btn-quiet" id="resumeBtn" type="button" hidden></button>
@@ -43,35 +52,51 @@
           </div>
 
           <div class="hero-visual" aria-hidden="true">
-            <svg class="compass" viewBox="0 0 400 400" focusable="false">
-              <circle class="compass-ring" cx="200" cy="200" r="170"></circle>
-              <circle class="compass-ring-inner" cx="200" cy="200" r="118"></circle>
-              <g class="compass-axes">
-                <line x1="52" y1="200" x2="348" y2="200"></line>
-                <line x1="200" y1="52" x2="200" y2="348"></line>
-                <line class="is-dashed" x1="95" y1="95" x2="305" y2="305"></line>
-                <line class="is-dashed" x1="305" y1="95" x2="95" y2="305"></line>
+            <svg class="hero-art" viewBox="0 0 360 360" focusable="false">
+              <defs>
+                <linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#1a73e8"></stop>
+                  <stop offset=".52" stop-color="#8a4ddb"></stop>
+                  <stop offset="1" stop-color="#d24b78"></stop>
+                </linearGradient>
+                <radialGradient id="orbGrad" cx=".32" cy=".26" r=".85">
+                  <stop offset="0" stop-color="#ffffff"></stop>
+                  <stop offset=".55" stop-color="#eef3ff"></stop>
+                  <stop offset="1" stop-color="#f7f0ff"></stop>
+                </radialGradient>
+              </defs>
+              <circle cx="180" cy="180" r="148" fill="url(#orbGrad)" stroke="#e4e2ec" stroke-width="1.5"></circle>
+              <circle cx="180" cy="180" r="148" fill="none" stroke="url(#prismGrad)" stroke-width="2.2" stroke-dasharray="2 11" stroke-linecap="round" opacity=".75"></circle>
+              <circle cx="180" cy="180" r="102" fill="none" stroke="#dcd8ea" stroke-width="1.2"></circle>
+              <g stroke="#1f1f1f" stroke-opacity=".12" stroke-width="1">
+                <line x1="48" y1="180" x2="312" y2="180"></line>
+                <line x1="180" y1="48" x2="180" y2="312"></line>
+                <line x1="94" y1="94" x2="266" y2="266" stroke-dasharray="4 8"></line>
+                <line x1="266" y1="94" x2="94" y2="266" stroke-dasharray="4 8"></line>
               </g>
-              <circle class="compass-center-ring" cx="200" cy="200" r="26"></circle>
-              <circle class="compass-core" cx="200" cy="200" r="8"></circle>
-              <g class="compass-labels">
-                <text x="382" y="209" text-anchor="middle">E</text>
-                <text x="18" y="209" text-anchor="middle">I</text>
-                <text x="200" y="34" text-anchor="middle">S</text>
-                <text x="200" y="389" text-anchor="middle">N</text>
-                <text class="is-small" x="329" y="76" text-anchor="middle">T</text>
-                <text class="is-small" x="71" y="341" text-anchor="middle">F</text>
-                <text class="is-small" x="71" y="76" text-anchor="middle">J</text>
-                <text class="is-small" x="329" y="341" text-anchor="middle">P</text>
-                <text class="is-tiny" x="200" y="248" text-anchor="middle">A / T</text>
+              <circle cx="180" cy="180" r="34" fill="#ffffff" stroke="url(#prismGrad)" stroke-width="2.6"></circle>
+              <path d="M180 160l14 25h-28z" fill="none" stroke="url(#prismGrad)" stroke-width="2.4" stroke-linejoin="round"></path>
+              <path d="M180 160v25" stroke="#7134d6" stroke-width="1.8"></path>
+              <g class="art-letter">
+                <text x="338" y="186" text-anchor="middle" class="is-major">E</text>
+                <text x="22" y="186" text-anchor="middle" class="is-major">I</text>
+                <text x="180" y="42" text-anchor="middle" class="is-major">S</text>
+                <text x="180" y="340" text-anchor="middle" class="is-major">N</text>
+                <text x="286" y="88" text-anchor="middle" class="is-minor">T</text>
+                <text x="74" y="282" text-anchor="middle" class="is-minor">F</text>
+                <text x="74" y="88" text-anchor="middle" class="is-minor">J</text>
+                <text x="286" y="282" text-anchor="middle" class="is-minor">P</text>
+                <text x="180" y="236" text-anchor="middle" class="is-tiny">A / T</text>
               </g>
             </svg>
           </div>
         </div>
 
         <section class="dimensions" aria-labelledby="dimTitle">
-          <h2 id="dimTitle">测试在看什么</h2>
-          <p class="section-lede">共 <span data-dimension-count></span> 个维度、<span data-facet-count></span> 个子维度，没有好坏，只有你更习惯的那一侧。第五维 A / T 描述你面对压力时的坚定或敏感倾向。</p>
+          <div class="section-head">
+            <h2 id="dimTitle">测试在看什么</h2>
+            <p class="section-lede">共 <span data-dimension-count></span> 个维度、<span data-facet-count></span> 个子维度，没有好坏，只有你更习惯的那一侧。第五维 A / T 描述你面对压力时的坚定或敏感倾向。</p>
+          </div>
           <div class="dim-list" id="dimList"></div>
         </section>
 
@@ -80,32 +105,32 @@
         </footer>
       </section>
 
-      <!-- 答题页 -->
-      <section class="view view-quiz" id="viewQuiz" aria-labelledby="quizHeading" hidden>
-        <h2 class="sr-only" id="quizHeading">答题</h2>
+      <!-- 答题页（一页一题） -->
+      <section class="view view-quiz" id="viewQuiz" aria-labelledby="questionText" hidden>
         <div class="quiz-top">
-          <div class="progress-meta">
-            <span>按你的真实感受作答</span>
-            <span class="progress-fraction" id="progressFraction"></span>
+          <div class="progress-head">
+            <span class="progress-count" id="progressCount">第 1 / <span data-question-count></span> 题</span>
+            <span class="progress-answered" id="progressAnswered">已答 0 / <span data-question-count></span></span>
           </div>
-          <div class="progress-track" id="progressTrack" role="progressbar" aria-label="测试进度" aria-valuemin="1" aria-valuenow="1">
+          <div class="progress-track" id="progressTrack" role="progressbar" aria-label="答题进度" aria-valuemin="1" aria-valuenow="1">
             <div class="progress-fill" id="progressFill"></div>
-          </div>
-          <div class="page-meta">
-            <span id="pageLabel">第 1 页</span>
-            <span>5 级量表：1 非常不同意 · 5 非常同意</span>
           </div>
         </div>
 
-        <div class="question-panel" id="questionPanel" tabindex="-1">
-          <div class="page-questions" id="pageQuestions"></div>
-          <p class="page-error" id="pageError" role="alert" hidden></p>
+        <div class="question-panel" id="questionPanel">
+          <div class="question-card" id="questionCard">
+            <p class="q-kicker" id="questionKicker">第 1 题</p>
+            <h2 class="q-text" id="questionText" tabindex="-1"></h2>
+            <div class="scale" id="scaleGroup" role="radiogroup" aria-labelledby="questionText"></div>
+          </div>
+
+          <p class="quiz-status" id="quizStatus" role="status" aria-live="polite"></p>
 
           <div class="quiz-nav">
-            <button class="btn btn-quiet" id="prevBtn" type="button">上一页</button>
-            <button class="btn btn-primary" id="nextBtn" type="button">下一页</button>
+            <button class="btn btn-quiet" id="prevBtn" type="button">上一题</button>
+            <button class="btn btn-primary" id="nextBtn" type="button">下一题</button>
           </div>
-          <p class="key-hint">键盘：Tab 聚焦选项后用方向键选择；按 1–5 为焦点所在题目或本页第一道未答题作答；翻页请用按钮，不会自动跳页。</p>
+          <p class="key-hint">键盘：<kbd>1</kbd>–<kbd>5</kbd> 选择答案 · <kbd>←</kbd> / <kbd>→</kbd> 上一题 / 下一题 · 首次作答约 0.4 秒后自动进入下一题 · 末题请按「查看结果」</p>
         </div>
       </section>
 

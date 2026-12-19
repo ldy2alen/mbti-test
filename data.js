@@ -2,7 +2,7 @@
  * 5 维（EI / SN / TF / JP / AT）、22 个 facet、70 题：
  *   - 66 道计分题：每个 facet 3 题，其中恰好 1 道反向题（reversed: true）
  *   - 4 道一致性配对题：consistencyPair 1 / 2，不设 facet、不计入任何维度
- * 每页 5 题，共 14 页；同一 facet 的 3 题分散在不同页，配对题不相邻。
+ * 一页一题，共 70 屏；同一 facet 的 3 题互不相邻，配对题不相邻。
  * 作答为 5 级量表（1 非常不同意 … 5 非常同意），计分规则见 app.js 与 docs/methodology.md。
  */
 

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f2f8">
-  <title>量表设计与计分方法（v2）· 棱镜 MBTI Pro</title>
-  <meta name="description" content="棱镜 MBTI Pro（v2）的量表设计、计分规则、边界与一致性规则，以及非官方 / 非诊断声明。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f2f8'/%3E%3Crect x='4' y='4' width='24' height='24' rx='7' fill='none' stroke='%231a1729' stroke-width='2'/%3E%3Cpath d='M16 4v24M4 16h24' stroke='%231a1729' stroke-opacity='.3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23dff25c' stroke='%231a1729' stroke-width='1.5'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#faf9fb">
+  <title>量表设计与计分方法（v2.1）· 棱镜 MBTI Pro</title>
+  <meta name="description" content="棱镜 MBTI Pro（v2.1）的量表设计、一页一题答题方式、计分规则、边界与一致性规则，以及非官方 / 非诊断声明。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23faf9fb'/%3E%3Cpath d='M16 5.5 26.5 24h-21z' fill='none' stroke='%230b57d0' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M16 5.5V24' stroke='%237134d6' stroke-width='2'/%3E%3Cpath d='M6 24h20' stroke='%23b3204a' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="docs.css">
 </head>
 <body class="doc-body" data-view="doc">
@@ -15,10 +15,19 @@
   <div class="app">
     <header class="topbar">
       <a class="brand" href="../index.html" aria-label="返回测试首页">
-        <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-          <rect x="2" y="2" width="22" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
-          <path d="M13 2v22M2 13h22" stroke="currentColor" stroke-width="1.1" opacity=".3"></path>
-          <circle cx="13" cy="13" r="3.4" fill="#dff25c" stroke="currentColor" stroke-width="1.2"></circle>
+        <svg class="brand-mark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="brandGradDoc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#1a73e8"></stop>
+              <stop offset=".52" stop-color="#8a4ddb"></stop>
+              <stop offset="1" stop-color="#d24b78"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M15 3.5 26.5 24.5h-23z" fill="none" stroke="url(#brandGradDoc)" stroke-width="2.2" stroke-linejoin="round"></path>
+          <path d="M15 3.5v21" stroke="#7134d6" stroke-width="1.8"></path>
+          <circle cx="8.2" cy="21.4" r="2.1" fill="#1a73e8"></circle>
+          <circle cx="15" cy="17.4" r="2.1" fill="#8a4ddb"></circle>
+          <circle cx="21.8" cy="21.4" r="2.1" fill="#d24b78"></circle>
         </svg>
         <span class="brand-name">棱镜<span class="brand-sub">MBTI PRO</span></span>
       </a>
@@ -28,9 +37,11 @@
     </header>
 
     <main id="main" class="doc-page">
-      <p class="intro-line">方法说明</p>
-      <h1 class="doc-title">量表设计与计分方法（v2）</h1>
-      <p class="doc-meta">版本：v2 · 2026-12-19 · 对应站点：棱镜 MBTI Pro（<code>index.html</code> + <code>app.js</code> + <code>data.js</code> + <code>data-deep.js</code>）· 源文档：<a href="methodology.md">methodology.md</a></p>
+      <div class="doc-hero">
+        <p class="intro-line">方法说明</p>
+        <h1 class="doc-title">量表设计与计分方法（v2.1）</h1>
+        <p class="doc-meta">版本：v2.1 · 2026-12-19 · 对应站点：棱镜 MBTI Pro（<code>index.html</code> + <code>app.js</code> + <code>data.js</code> + <code>data-deep.js</code>）· 源文档：<a href="methodology.md">methodology.md</a></p>
+      </div>
 
       <div class="doc-notice">
         <strong>重要声明</strong>：本量表是<strong>基于 MBTI 理论的自我探索工具</strong>，是非官方测试，与 MBTI 官方机构无关，也不构成心理诊断、医疗建议或任何形式的人才测评结论。它没有经过常模标准化，当前不提供信度、效度或人群常模数值（常模与信度建设路线见 <a href="psychometrics.md">docs/psychometrics.md</a>，当前状态如实为“建设中”）。结果只描述你此刻的作答偏好，会随情境、状态与经历变化。
@@ -64,7 +75,8 @@
               <li><strong>4 道一致性配对题</strong>（2 对）：不参与任何维度或 facet 计分。</li>
             </ul>
           </li>
-          <li>每页 5 题，共 14 页；同一 facet 的 3 道题分散在不同页，避免连续同质作答；2 对一致性题放在相距较远、不相邻的位置与不同页。</li>
+          <li>一页一题，共 <strong>70 屏</strong>（每题单独一屏）；同一 facet 的 3 道题互不相邻，避免连续同质作答；2 对一致性题放在相距较远、不相邻的位置。</li>
+          <li>答题交互：顶部显示「第 N / 70 题」与进度条；首次作答后有约 0.36 秒的短暂反馈并自动进入下一题；末题不自动跳转，需通过「查看结果」明确操作；「上一题」回退保留已选项，改答已答过的题会停留在当前题并用「下一题」继续；键盘 <code>1</code>–<code>5</code> 选择答案、<code>←</code> / <code>→</code> 翻题。</li>
         </ul>
 
         <h3>1.2 五个维度</h3>
@@ -122,7 +134,7 @@
         <h3>1.4 一致性配对题</h3>
         <ul>
           <li>2 对、共 4 题，标记 <code>consistencyPair: 1 | 2</code>，<strong>不设 facet</strong>，不参与任何维度/facet 计分。</li>
-          <li>每对用一正一反（或等价改述）两种措辞询问同一命题，放在不相邻、不同页的位置：
+          <li>每对用一正一反（或等价改述）两种措辞询问同一命题，放在相距较远、不相邻的位置：
             <ul>
               <li>第 1 对：<code>q4</code>（正向，<code>reversed: false</code>）与 <code>q46</code>（反向，<code>reversed: true</code>）；</li>
               <li>第 2 对：<code>q18</code>（正向）与 <code>q68</code>（反向）。</li>
@@ -236,7 +248,7 @@ rightPct = 100 - leftPct</code></pre>
           <li>纯静态站点，答案、进度、演示解锁状态仅保存在当前浏览器的 <code>localStorage</code>，不上传任何服务器。</li>
           <li>本地存储 key：
             <ul>
-              <li><code>prism-mbti-state-v2</code>：答案数组、当前页、是否已完成；</li>
+              <li><code>prism-mbti-state-v2</code>：答案数组、当前题号（<code>current</code>，0–69）、是否已完成；</li>
               <li><code>prism-mbti-quizzing-v2</code>：当前标签页是否处于答题流程（<code>sessionStorage</code>）；</li>
               <li><code>prism-mbti-unlock-v2</code>：演示解锁状态（仅本地）。</li>
             </ul>
@@ -257,7 +269,7 @@ rightPct = 100 - leftPct</code></pre>
 
         <h2 id="verify">7. 可复现校验</h2>
         <pre><code>node tools/check-data.js</code></pre>
-        <p>该脚本会校验题库结构（70 题 / 22 facet / 反向题 / 配对题 / 分页分散）、基础 16 型文案、计分公式与边界/一致性/双倾向用例、32 型可达性，以及 <code>data-deep.js</code> 中 <code>MBTI_DEEP</code> 的完整性，全部通过时退出码为 0。</p>
+        <p>该脚本会校验题库结构（70 题 / 22 facet / 反向题 / 配对题 / 一页一题共 70 屏且同一 facet 题目不相邻）、基础 16 型文案、计分公式与边界/一致性/双倾向用例、32 型可达性，以及 <code>data-deep.js</code> 中 <code>MBTI_DEEP</code> 的完整性，全部通过时退出码为 0。</p>
       </div>
 
       <footer class="doc-foot">

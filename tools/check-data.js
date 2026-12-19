@@ -9,7 +9,8 @@
  * 校验内容：
  *   1. 题库结构：5 维（EI/SN/TF/JP/AT）、22 facet（与 PRD 表一一对应）、70 题
  *      （66 道计分题 + 2 对一致性配对题）、每 facet 3 题且至少 1 道反向题、
- *      同一 facet 的 3 题分散在不同页、配对题不相邻且不同页。
+ *      一页一题共 70 屏（每题独立一屏）、同一 facet 的 3 题互不相邻、
+ *      配对题不相邻且不同屏。
  *   2. 基础类型文案：MBTI_TYPES 恰好 16 型、字段完整、描述 150–320 字；TYPE_ORDER 合法。
  *   3. 计分引擎公式用例（直接加载 app.js 的 PrismScoring）：
  *      facet / 维度百分比公式、百分比合计 100、强度分档边界、双倾向标注、
@@ -175,16 +176,16 @@ check(Object.keys(facetById).length === 22 && FACETS.every(function (f) {
   return EXPECTED_FACETS.some(function (e) { return e[0] === f.id; });
 }), '存在 PRD facet 表之外的 facet');
 
-const PAGE_SIZE = 5;
+const SCREEN_SIZE = 1; // v2.1：一页一题，每题单独一屏
 const TOTAL = QUESTIONS.length;
-const PAGES = Math.ceil(TOTAL / PAGE_SIZE);
+const SCREENS = Math.ceil(TOTAL / SCREEN_SIZE);
 check(TOTAL === 70, '题目总数应为 70，实际为 ' + TOTAL);
-check(PAGES === 14, '页数应为 14（每页 5 题），实际为 ' + PAGES);
+check(SCREENS === 70, '屏数应为 70（一页一题，每题一屏），实际为 ' + SCREENS);
 
 const ids = new Set();
 const facetCounts = {};
 const facetReversed = {};
-const facetPages = {};
+const facetIndexes = {};
 const pairItems = {};
 let scoredCount = 0;
 let reversedScored = 0;
@@ -200,12 +201,12 @@ QUESTIONS.forEach(function (q, idx) {
   check(typeof q.consistencyPair === 'undefined' || q.consistencyPair === 1 || q.consistencyPair === 2,
     no + ' 的 consistencyPair 只能为 1 或 2');
 
-  const page = Math.floor(idx / PAGE_SIZE);
+  const screen = Math.floor(idx / SCREEN_SIZE);
   if (q.consistencyPair) {
     check(typeof q.facet === 'undefined', no + ' 是一致性配对题，不应设置 facet');
     const key = String(q.consistencyPair);
     if (!pairItems[key]) pairItems[key] = [];
-    pairItems[key].push({ idx: idx, q: q, page: page });
+    pairItems[key].push({ idx: idx, q: q, screen: screen });
     return;
   }
 
@@ -215,8 +216,8 @@ QUESTIONS.forEach(function (q, idx) {
   if (q.reversed) reversedScored += 1;
   facetCounts[q.facet] = (facetCounts[q.facet] || 0) + 1;
   if (q.reversed) facetReversed[q.facet] = (facetReversed[q.facet] || 0) + 1;
-  if (!facetPages[q.facet]) facetPages[q.facet] = [];
-  facetPages[q.facet].push(page);
+  if (!facetIndexes[q.facet]) facetIndexes[q.facet] = [];
+  facetIndexes[q.facet].push(idx);
 });
 
 check(scoredCount === 66, '计分题应为 66 道，实际为 ' + scoredCount);
@@ -229,12 +230,14 @@ FACETS.forEach(function (f) {
   const count = facetCounts[f.id] || 0;
   check(count === 3, 'facet ' + f.id + '（' + f.name + '）题目数为 ' + count + '（应为 3）');
   check((facetReversed[f.id] || 0) >= 1, 'facet ' + f.id + '（' + f.name + '）缺少反向题');
-  const pages = new Set(facetPages[f.id] || []);
-  check(pages.size === (facetPages[f.id] || []).length,
-    'facet ' + f.id + ' 的 3 题出现在同一页：' + (facetPages[f.id] || []).join(','));
+  const indexes = facetIndexes[f.id] || [];
+  for (let i = 1; i < indexes.length; i++) {
+    check(indexes[i] - indexes[i - 1] > 1,
+      'facet ' + f.id + ' 的两道题相邻（第 ' + (indexes[i - 1] + 1) + ' 题与第 ' + (indexes[i] + 1) + ' 题）');
+  }
 });
 
-// 一致性配对题：2 对，每对 2 题，不成对相邻/同页
+// 一致性配对题：2 对，每对 2 题，不成对相邻/同屏
 const pairKeys = Object.keys(pairItems).sort();
 check(pairKeys.length === 2 && pairKeys.join(',') === '1,2', '应恰好有 2 对一致性配对题（1、2）');
 pairKeys.forEach(function (key) {
@@ -243,7 +246,7 @@ pairKeys.forEach(function (key) {
   if (items.length !== 2) return;
   const distance = Math.abs(items[0].idx - items[1].idx);
   check(distance > 1, '一致性配对题第 ' + key + ' 对位置相邻（' + items[0].idx + ', ' + items[1].idx + '）');
-  check(items[0].page !== items[1].page, '一致性配对题第 ' + key + ' 对位于同一页（第 ' + (items[0].page + 1) + ' 页）');
+  check(items[0].screen !== items[1].screen, '一致性配对题第 ' + key + ' 对位于同一屏（第 ' + (items[0].screen + 1) + ' 屏）');
   // 成对措辞须为不同表述；一正一反用 opposite（d=|a1+a2|），同向等价用 same（d=|a1-a2|）
   check(items[0].q.text !== items[1].q.text, '一致性配对题第 ' + key + ' 对两题措辞完全相同');
   check(items[0].q.text.trim().length >= 4 && items[1].q.text.trim().length >= 4,
@@ -251,10 +254,10 @@ pairKeys.forEach(function (key) {
   // 极性决定 d 的算法：一正一反用 |a1+a2|，同向措辞用 |a1-a2|，两种模式均由计分用例覆盖。
 });
 
-// 每页恰好 5 题（末页可不足，但 70/5=14 页应均为 5）
-for (let p = 0; p < PAGES; p++) {
-  const n = QUESTIONS.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).length;
-  check(n === 5, '第 ' + (p + 1) + ' 页题数为 ' + n + '（应为 5）');
+// 一页一题：70 道题各自独立一屏（每屏恰好 1 题，共 70 屏）
+for (let s = 0; s < SCREENS; s++) {
+  const n = QUESTIONS.slice(s * SCREEN_SIZE, (s + 1) * SCREEN_SIZE).length;
+  check(n === 1, '第 ' + (s + 1) + ' 屏题数为 ' + n + '（应为 1）');
 }
 
 /* ======================================================================
@@ -705,7 +708,7 @@ if (problems.length) {
   problems.forEach(function (p) { console.error(' - ' + p); });
   process.exitCode = 1;
 } else {
-  console.log('数据校验通过：' + TOTAL + ' 题（' + scoredCount + ' 计分题 + 4 配对题）/ ' +
+  console.log('数据校验通过：' + TOTAL + ' 题（' + scoredCount + ' 计分题 + 4 配对题，一页一题共 ' + SCREENS + ' 屏）/ ' +
     DIMENSIONS.length + ' 维 / ' + FACETS.length + ' facet / 32 型全部可达；' +
     '分档、双倾向、一致性公式与场景用例通过；MBTI_DEEP ' +
     (deepLoaded ? '完整性通过（22 facets / 16 types × 5 段 / identity A、T）' : '未加载') +
